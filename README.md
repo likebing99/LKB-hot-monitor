@@ -74,7 +74,7 @@
 | Brave News | HTML 爬取 | ❌ |
 | B站 | 公开 API | ❌ |
 | 微博 | 移动端公开 API | ❌ |
-| Twitter/X | twitterapi.io | ✅ |
+| Twitter/X | 可选的 Blipbird 搜索 | 需要独立密钥 |
 | RSS 聚合 | 10 个预设源 (TechCrunch, The Verge, 36Kr 等) | ❌ |
 
 ### 🤖 AI 智能分析
@@ -149,7 +149,7 @@
 | 服务 | 用途 |
 |------|------|
 | OpenRouter API | AI 分析 (默认模型: MiniMax M2.5) |
-| twitterapi.io | Twitter 数据采集 (可选) |
+| Blipbird | Twitter 数据采集（可选，按用量计费） |
 
 ---
 
@@ -242,7 +242,10 @@ cp server/.env.example server/.env
 OPENROUTER_API_KEY=your_openrouter_api_key
 
 # 可选 — Twitter 数据源
-TWITTER_API_KEY=your_twitter_api_key
+# 原 twitterapi.io 已停服。要启用付费搜索，仅在服务端设置此变量。
+# 每个关键词最多发起三次变体查询，空结果也会计费。
+# 移除此变量即恢复旧配置，原 TWITTER_API_KEY 和数据库密钥不会发往新服务。
+LKB_BLIPBIRD_KEY=
 
 # 可选 — 邮件通知
 SMTP_HOST=smtp.gmail.com
