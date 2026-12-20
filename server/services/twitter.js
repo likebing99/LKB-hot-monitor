@@ -1,4 +1,9 @@
-const TWITTER_API_BASE = 'https://api.twitterapi.io';
+function twitterConfig(legacyKey) {
+  const key = process.env.LKB_BLIPBIRD_KEY?.trim();
+  return key
+    ? { base: 'https://api.blipbird.com', key }
+    : { base: 'https://api.twitterapi.io', key: legacyKey };
+}
 
 // 硬性过滤门槛
 const MIN_LIKES = 50;
@@ -10,7 +15,8 @@ const MIN_TEXT_LENGTH = 100;
  * Twitter/X 高级搜索（含质量过滤）
  */
 export async function searchTwitter(keyword, apiKey, queryType = 'Top') {
-  if (!apiKey) {
+  const { base, key } = twitterConfig(apiKey);
+  if (!key) {
     console.warn('Twitter API key not configured, skipping Twitter search');
     return [];
   }
@@ -19,11 +25,12 @@ export async function searchTwitter(keyword, apiKey, queryType = 'Top') {
     // 搜索语法：排除回复和引用，只保留原创推文
     const rawQuery = `${keyword} -filter:replies -filter:quote_tweets`;
     const query = encodeURIComponent(rawQuery);
-    const url = `${TWITTER_API_BASE}/twitter/tweet/advanced_search?query=${query}&queryType=${queryType}`;
+    const url = `${base}/twitter/tweet/advanced_search?query=${query}&queryType=${queryType}`;
 
     const response = await fetch(url, {
+      redirect: 'error',
       headers: {
-        'x-api-key': apiKey,
+        'x-api-key': key,
         'Content-Type': 'application/json',
       },
     });
@@ -66,6 +73,7 @@ export async function searchTwitter(keyword, apiKey, queryType = 'Top') {
         const replies = tweet.replyCount || 0;
         const views = tweet.viewCount || 1;
         const verified = tweet.author?.verified || false;
+        const handle = tweet.author?.userName || tweet.author?.username;
 
         // 互动率：(likes + retweets + replies) / views
         const engagementRate = (likes + retweets + replies) / views;
@@ -75,8 +83,8 @@ export async function searchTwitter(keyword, apiKey, queryType = 'Top') {
         return {
           title: tweet.text?.slice(0, 100) || '',
           snippet: tweet.text || '',
-          url: tweet.url || `https://twitter.com/${tweet.author?.username}/status/${tweet.id}`,
-          source: `@${tweet.author?.username || 'unknown'}`,
+          url: tweet.url || `https://twitter.com/${handle || 'i'}/status/${tweet.id}`,
+          source: `@${handle || 'unknown'}`,
           time: tweet.createdAt || '',
           origin: 'twitter',
           engagement: { likes, retweets, replies, views },
@@ -104,19 +112,21 @@ export async function searchTwitter(keyword, apiKey, queryType = 'Top') {
  * 获取指定用户最新推文
  */
 export async function getUserTweets(username, apiKey) {
-  if (!apiKey) return [];
+  const { base, key } = twitterConfig(apiKey);
+  if (!key) return [];
 
   try {
-    const url = `${TWITTER_API_BASE}/twitter/user/last_tweets?userName=${encodeURIComponent(username)}`;
+    const url = `${base}/twitter/user/last_tweets?userName=${encodeURIComponent(username)}`;
 
     const response = await fetch(url, {
-      headers: { 'x-api-key': apiKey },
+      redirect: 'error',
+      headers: { 'x-api-key': key },
     });
 
     if (!response.ok) return [];
     const data = await response.json();
 
-    return (data.tweets || []).map(tweet => ({
+    return (data.data?.tweets || data.tweets || []).map(tweet => ({
       title: tweet.text?.slice(0, 100) || '',
       snippet: tweet.text || '',
       url: tweet.url || '',
